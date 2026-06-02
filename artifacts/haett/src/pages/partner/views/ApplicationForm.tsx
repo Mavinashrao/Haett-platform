@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSubmitApplication, ApplicationInputPartnerType, getGetMeQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, AlertCircle } from "lucide-react";
+import NavBar from "@/components/NavBar";
 
 const PARTNER_TYPES = Object.values(ApplicationInputPartnerType);
 
@@ -63,9 +64,11 @@ export default function ApplicationForm() {
   const errorClass = "text-xs text-red-400 mt-1";
 
   return (
-    <div className="min-h-screen bg-[#0A0A0F] flex flex-col items-center justify-center p-4 py-12">
-      <div
-        className={`haett-card w-full max-w-[640px] p-8 transition-opacity duration-300 ${
+    <div className="min-h-screen bg-[#0A0A0F] flex flex-col">
+      <NavBar />
+      <div className="flex-1 flex flex-col items-center justify-center p-4 py-12">
+        <div
+          className={`haett-card w-full max-w-[640px] p-8 transition-opacity duration-300 ${
           isFadingOut ? "opacity-0" : "opacity-100 animate-fade-up"
         }`}
       >
@@ -190,6 +193,7 @@ export default function ApplicationForm() {
             {submitMutation.isPending ? "Submitting…" : "Submit Application"}
           </button>
         </form>
+      </div>
       </div>
     </div>
   );

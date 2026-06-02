@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, ExternalLink, Inbox } from "lucide-react";
 import { toast } from "sonner";
+import NavBar from "@/components/NavBar";
 
 function StatusBadge({ status }: { status: string }) {
   const styles = {
@@ -228,21 +229,17 @@ export default function AdminPanel({ me }: { me: MeResponse }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-20">
-      
-      <header className="bg-[var(--color-bg-elevated)] border-b border-[var(--color-border)] sticky top-0 z-20">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <h1 className="font-display text-2xl font-bold text-white">Partner Applications</h1>
-            {data && (
-              <span className="bg-[var(--color-brand-primary)]/20 text-[var(--color-brand-primary)] text-xs font-bold px-2.5 py-1 rounded-full border border-[var(--color-brand-primary)]/30">
-                {data.counts.all} Total
-              </span>
-            )}
-          </div>
-          <div className="text-sm text-[var(--color-text-tertiary)] flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            Admin Panel
-          </div>
+
+      <NavBar userName={me.name} isAdmin />
+
+      <header className="bg-[var(--color-bg-elevated)] border-b border-[var(--color-border)] sticky top-[57px] z-20">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 flex items-center gap-4">
+          <h1 className="font-display text-xl font-bold text-white">Partner Applications</h1>
+          {data && (
+            <span className="bg-[var(--color-brand-primary)]/20 text-[var(--color-brand-primary)] text-xs font-bold px-2.5 py-1 rounded-full border border-[var(--color-brand-primary)]/30">
+              {data.counts.all} Total
+            </span>
+          )}
         </div>
 
         {/* Tabs */}

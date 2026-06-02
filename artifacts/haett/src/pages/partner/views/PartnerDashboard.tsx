@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { Tag, BarChart3, Gift, Copy, CheckCircle2, Ticket } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import NavBar from "@/components/NavBar";
 
 function AnimatedCounter({ value, prefix = "" }: { value: number, prefix?: string }) {
   const [count, setCount] = useState(0);
@@ -110,8 +111,9 @@ export default function PartnerDashboard({ me }: { me: MeResponse }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <NavBar userName={me.name} />
       <div className="max-w-6xl mx-auto px-4 py-12 md:py-20">
-        
+
         <header className="mb-12 animate-fade-up">
           <h1 className="font-display text-3xl md:text-4xl font-bold text-white mb-3">
             Welcome back, {me.name} <span className="inline-block animate-[bounce_2s_infinite]">👋</span>
