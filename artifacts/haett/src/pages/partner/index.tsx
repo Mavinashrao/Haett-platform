@@ -1,4 +1,4 @@
-import { useGetMe } from "@workspace/api-client-react";
+import { useGetMe, getGetMeQueryKey } from "@workspace/api-client-react";
 import VisitorLanding from "./views/VisitorLanding";
 import ApplicationForm from "./views/ApplicationForm";
 import PendingStatus from "./views/PendingStatus";
@@ -9,7 +9,8 @@ import AdminPanel from "./views/AdminPanel";
 export default function PartnerPage() {
   const { data: me, isLoading, error } = useGetMe({
     query: {
-      retry: false, // Don't retry on 401
+      queryKey: getGetMeQueryKey(),
+      retry: false,
     }
   });
 

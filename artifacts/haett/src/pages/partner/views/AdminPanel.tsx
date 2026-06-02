@@ -213,10 +213,7 @@ export default function AdminPanel({ me }: { me: MeResponse }) {
   const [activeTab, setActiveTab] = useState<ListAdminApplicationsStatus>("pending");
   const queryClient = useQueryClient();
   
-  const { data, isLoading } = useListAdminApplications(
-    { status: activeTab },
-    { query: { keepPreviousData: true } }
-  );
+  const { data, isLoading } = useListAdminApplications({ status: activeTab });
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: getListAdminApplicationsQueryKey() });
