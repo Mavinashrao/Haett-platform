@@ -1,25 +1,8 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useLogin, useRegister } from "@workspace/api-client-react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-
-const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1, "Password is required"),
-});
-
-const registerSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  email: z.string().email(),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
+import { Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
@@ -27,149 +10,177 @@ export default function LoginPage() {
   const loginMutation = useLogin();
   const registerMutation = useRegister();
 
-  const loginForm = useForm<z.infer<typeof loginSchema>>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
-  });
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginErrors, setLoginErrors] = useState<Record<string, string>>({});
 
-  const registerForm = useForm<z.infer<typeof registerSchema>>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: { name: "", email: "", password: "" },
-  });
+  const [regName, setRegName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regErrors, setRegErrors] = useState<Record<string, string>>({});
 
-  const onLogin = (values: z.infer<typeof loginSchema>) => {
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const errors: Record<string, string> = {};
+    if (!loginEmail) errors.email = "Email is required";
+    else if (!/\S+@\S+\.\S+/.test(loginEmail)) errors.email = "Enter a valid email";
+    if (!loginPassword) errors.password = "Password is required";
+    if (Object.keys(errors).length) { setLoginErrors(errors); return; }
+    setLoginErrors({});
     loginMutation.mutate(
-      { data: values },
+      { data: { email: loginEmail, password: loginPassword } },
       {
         onSuccess: (data) => {
           localStorage.setItem("haett_token", data.token);
           setLocation("/partner");
         },
-        onError: (err) => {
-          toast.error(err.message || "Failed to login. Please check your credentials.");
+        onError: () => {
+          toast.error("Invalid email or password.");
         },
       }
     );
   };
 
-  const onRegister = (values: z.infer<typeof registerSchema>) => {
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    const errors: Record<string, string> = {};
+    if (!regName.trim()) errors.name = "Name is required";
+    if (!regEmail) errors.email = "Email is required";
+    else if (!/\S+@\S+\.\S+/.test(regEmail)) errors.email = "Enter a valid email";
+    if (!regPassword || regPassword.length < 6) errors.password = "Password must be at least 6 characters";
+    if (Object.keys(errors).length) { setRegErrors(errors); return; }
+    setRegErrors({});
     registerMutation.mutate(
-      { data: values },
+      { data: { name: regName.trim(), email: regEmail, password: regPassword } },
       {
         onSuccess: (data) => {
           localStorage.setItem("haett_token", data.token);
           setLocation("/partner");
         },
-        onError: (err) => {
-          toast.error(err.message || "Failed to register.");
+        onError: () => {
+          toast.error("Registration failed. That email may already be in use.");
         },
       }
     );
+  };
+
+  const switchMode = () => {
+    setIsRegister((v) => !v);
+    setLoginErrors({});
+    setRegErrors({});
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#0A0A0F] flex items-center justify-center p-4">
       <div className="haett-card w-full max-w-md p-8 animate-fade-up">
-        <h1 className="font-display text-2xl font-bold mb-6 text-foreground">
+        <h1 className="font-display text-2xl font-bold mb-6 text-[#F5F5F7]">
           {isRegister ? "Create an account" : "Welcome back"}
         </h1>
+
         {isRegister ? (
-          <Form {...registerForm}>
-            <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4">
-              <FormField
-                control={registerForm.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[var(--color-text-secondary)]">Name</FormLabel>
-                    <FormControl>
-                      <Input className="haett-input" placeholder="Your name" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+          <form onSubmit={handleRegister} className="space-y-4" noValidate>
+            <div className="space-y-1">
+              <label className="block text-sm text-[#9CA3AF]" htmlFor="reg-name">Name</label>
+              <input
+                id="reg-name"
+                type="text"
+                autoComplete="name"
+                placeholder="Your name"
+                value={regName}
+                onChange={(e) => setRegName(e.target.value)}
+                className="w-full rounded-xl px-4 py-2.5 text-sm text-[#F5F5F7] bg-[#1C1C27] border border-white/10 outline-none focus:border-[#FF6B35]/60 focus:ring-2 focus:ring-[#FF6B35]/20 transition-all placeholder:text-[#4B5563]"
               />
-              <FormField
-                control={registerForm.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[var(--color-text-secondary)]">Email</FormLabel>
-                    <FormControl>
-                      <Input className="haett-input" placeholder="you@example.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              {regErrors.name && <p className="text-xs text-red-400">{regErrors.name}</p>}
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-sm text-[#9CA3AF]" htmlFor="reg-email">Email</label>
+              <input
+                id="reg-email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={regEmail}
+                onChange={(e) => setRegEmail(e.target.value)}
+                className="w-full rounded-xl px-4 py-2.5 text-sm text-[#F5F5F7] bg-[#1C1C27] border border-white/10 outline-none focus:border-[#FF6B35]/60 focus:ring-2 focus:ring-[#FF6B35]/20 transition-all placeholder:text-[#4B5563]"
               />
-              <FormField
-                control={registerForm.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[var(--color-text-secondary)]">Password</FormLabel>
-                    <FormControl>
-                      <Input type="password" className="haett-input" placeholder="••••••••" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              {regErrors.email && <p className="text-xs text-red-400">{regErrors.email}</p>}
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-sm text-[#9CA3AF]" htmlFor="reg-password">Password</label>
+              <input
+                id="reg-password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="At least 6 characters"
+                value={regPassword}
+                onChange={(e) => setRegPassword(e.target.value)}
+                className="w-full rounded-xl px-4 py-2.5 text-sm text-[#F5F5F7] bg-[#1C1C27] border border-white/10 outline-none focus:border-[#FF6B35]/60 focus:ring-2 focus:ring-[#FF6B35]/20 transition-all placeholder:text-[#4B5563]"
               />
-              <Button
-                type="submit"
-                className="w-full haett-btn-primary mt-2"
-                disabled={registerMutation.isPending}
-              >
-                {registerMutation.isPending ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : null}
-                {registerMutation.isPending ? "Creating account..." : "Create Account"}
-              </Button>
-            </form>
-          </Form>
+              {regErrors.password && <p className="text-xs text-red-400">{regErrors.password}</p>}
+            </div>
+
+            <button
+              type="submit"
+              disabled={registerMutation.isPending}
+              className="w-full mt-2 py-3 rounded-xl font-display font-bold text-white bg-[#FF6B35] hover:bg-[#FF8C5A] disabled:opacity-60 transition-all flex items-center justify-center gap-2"
+            >
+              {registerMutation.isPending && <Loader2 className="animate-spin w-4 h-4" />}
+              {registerMutation.isPending ? "Creating account…" : "Create Account"}
+            </button>
+          </form>
         ) : (
-          <Form {...loginForm}>
-            <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
-              <FormField
-                control={loginForm.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[var(--color-text-secondary)]">Email</FormLabel>
-                    <FormControl>
-                      <Input className="haett-input" placeholder="you@example.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+          <form onSubmit={handleLogin} className="space-y-4" noValidate>
+            <div className="space-y-1">
+              <label className="block text-sm text-[#9CA3AF]" htmlFor="login-email">Email</label>
+              <input
+                id="login-email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                className="w-full rounded-xl px-4 py-2.5 text-sm text-[#F5F5F7] bg-[#1C1C27] border border-white/10 outline-none focus:border-[#FF6B35]/60 focus:ring-2 focus:ring-[#FF6B35]/20 transition-all placeholder:text-[#4B5563]"
               />
-              <FormField
-                control={loginForm.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[var(--color-text-secondary)]">Password</FormLabel>
-                    <FormControl>
-                      <Input type="password" className="haett-input" placeholder="••••••••" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              {loginErrors.email && <p className="text-xs text-red-400">{loginErrors.email}</p>}
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-sm text-[#9CA3AF]" htmlFor="login-password">Password</label>
+              <input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                className="w-full rounded-xl px-4 py-2.5 text-sm text-[#F5F5F7] bg-[#1C1C27] border border-white/10 outline-none focus:border-[#FF6B35]/60 focus:ring-2 focus:ring-[#FF6B35]/20 transition-all placeholder:text-[#4B5563]"
               />
-              <Button type="submit" className="w-full haett-btn-primary mt-2" disabled={loginMutation.isPending}>
-                {loginMutation.isPending ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : null}
-                {loginMutation.isPending ? "Logging in..." : "Login"}
-              </Button>
-            </form>
-          </Form>
+              {loginErrors.password && <p className="text-xs text-red-400">{loginErrors.password}</p>}
+            </div>
+
+            <button
+              type="submit"
+              disabled={loginMutation.isPending}
+              className="w-full mt-2 py-3 rounded-xl font-display font-bold text-white bg-[#FF6B35] hover:bg-[#FF8C5A] disabled:opacity-60 transition-all flex items-center justify-center gap-2"
+            >
+              {loginMutation.isPending && <Loader2 className="animate-spin w-4 h-4" />}
+              {loginMutation.isPending ? "Logging in…" : "Login"}
+            </button>
+          </form>
         )}
-        <div className="mt-6 text-center text-sm text-[var(--color-text-secondary)]">
+
+        <p className="mt-6 text-center text-sm text-[#9CA3AF]">
           {isRegister ? "Already have an account? " : "Don't have an account? "}
           <button
-            onClick={() => setIsRegister(!isRegister)}
-            className="text-[var(--color-brand-primary)] hover:text-[var(--color-brand-secondary)] font-medium transition-colors"
+            type="button"
+            onClick={switchMode}
+            className="text-[#FF6B35] hover:text-[#FF8C5A] font-medium transition-colors"
           >
             {isRegister ? "Log in" : "Register"}
           </button>
-        </div>
+        </p>
       </div>
     </div>
   );
