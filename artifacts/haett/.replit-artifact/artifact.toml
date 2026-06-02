@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Haett — Affiliate Partner Platform"
+version = "1.0.0"
+id = "artifacts/haett"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22571
+
+[services.development]
+run = "pnpm --filter @workspace/haett run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/haett", "run", "build" ]
+publicDir = "artifacts/haett/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22571"
+BASE_PATH = "/"

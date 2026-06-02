@@ -1,0 +1,720 @@
+# HAETT — Full-Stack Affiliate Partner Platform
+## Complete Build Prompt & Specification
+
+---
+
+## PROJECT OVERVIEW
+
+Build a full-stack web application for **Haett**, a meal-delivery platform. The platform enables influencers, gyms, and businesses to apply as affiliate partners, get approved/rejected by admins, and receive unique discount codes to share with their audiences.
+
+The entire application revolves around a **single route: `/partner`**, which dynamically renders one of **six distinct views** depending on:
+1. Whether the user is logged in
+2. What role they have (user, admin)
+3. What their application status is (none, pending, approved, rejected)
+
+All view transitions must happen **without a full page reload** (client-side state management only).
+
+---
+
+## TECH STACK
+
+### Frontend
+- **Framework**: React (Vite)
+- **Language**: JavaScript (ES2022+)
+- **Styling**: Tailwind CSS + custom CSS for animations
+- **State Management**: React Context API or Zustand
+- **HTTP Client**: Axios
+- **Routing**: React Router v6
+- **Notifications/Toasts**: react-hot-toast or custom toast system
+- **Icons**: Lucide React or Heroicons
+- **Fonts**: Google Fonts — use a bold display font (e.g. Syne, Clash Display, or DM Serif Display) paired with a clean body font (e.g. DM Sans, Outfit, or Plus Jakarta Sans)
+
+### Backend
+- **Runtime**: Node.js
+- **Framework**: Express.js
+- **Language**: JavaScript (CommonJS or ESM)
+- **Database**: PostgreSQL (or SQLite for simplicity)
+- **ORM**: Prisma or Knex.js
+- **Auth**: JWT (JSON Web Tokens) — access token stored in httpOnly cookie or localStorage
+- **Password Hashing**: bcrypt
+- **Validation**: Zod or Joi
+- **Environment Config**: dotenv
+
+### Repository Structure
+```
+haett-partner/
+├── backend/
+│   ├── src/
+│   │   ├── controllers/
+│   │   ├── routes/
+│   │   ├── middleware/
+│   │   ├── models/ (or prisma/schema.prisma)
+│   │   └── utils/
+│   ├── prisma/ (if using Prisma)
+│   │   ├── schema.prisma
+│   │   └── seed.js
+│   ├── .env.example
+│   ├── package.json
+│   └── server.js
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── services/ (API calls)
+│   │   └── utils/
+│   ├── public/
+│   ├── .env.example
+│   ├── index.html
+│   ├── vite.config.js
+│   └── package.json
+├── README.md
+└── .gitignore
+```
+
+---
+
+## DESIGN SYSTEM & VISUAL IDENTITY
+
+### Aesthetic Direction
+The design should feel **premium, modern, and food-tech forward** — think Deliveroo meets Notion meets a high-end SaaS dashboard. Clean but bold. Use generous whitespace, strong typography hierarchy, subtle glassmorphism cards, and smooth micro-animations throughout.
+
+### Color Palette (CSS Variables)
+```css
+:root {
+  --color-bg-primary: #0A0A0F;           /* Deep near-black background */
+  --color-bg-secondary: #13131A;         /* Card/panel background */
+  --color-bg-elevated: #1C1C27;          /* Elevated surfaces */
+  --color-brand-primary: #FF6B35;        /* Haett orange — main CTA, highlights */
+  --color-brand-secondary: #FF8C5A;      /* Lighter orange for hover states */
+  --color-brand-accent: #FFD166;         /* Golden yellow — approval/success accent */
+  --color-status-pending: #3B82F6;       /* Blue — pending status */
+  --color-status-approved: #10B981;      /* Emerald green — approved/active */
+  --color-status-rejected: #EF4444;      /* Red — rejected/inactive */
+  --color-text-primary: #F5F5F7;         /* Main text */
+  --color-text-secondary: #9CA3AF;       /* Muted/secondary text */
+  --color-text-tertiary: #6B7280;        /* Placeholder/disabled text */
+  --color-border: rgba(255,255,255,0.08);/* Subtle card borders */
+  --color-border-focus: rgba(255,107,53,0.5); /* Focus ring */
+  --gradient-brand: linear-gradient(135deg, #FF6B35 0%, #FFD166 100%);
+  --gradient-hero: linear-gradient(135deg, #0A0A0F 0%, #1a0a00 50%, #0A0A0F 100%);
+}
+```
+
+### Typography
+```css
+/* Import in index.html or CSS */
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+--font-display: 'Syne', sans-serif;   /* Headings, labels, nav */
+--font-body: 'DM Sans', sans-serif;   /* Body text, inputs, paragraphs */
+```
+
+### Spacing & Radius
+```css
+--radius-sm: 8px;
+--radius-md: 12px;
+--radius-lg: 16px;
+--radius-xl: 24px;
+--radius-full: 9999px;
+```
+
+### Animations
+Define these globally and reuse throughout:
+```css
+/* Fade up entrance */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Pulse glow for brand elements */
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,53,0.4); }
+  50%       { box-shadow: 0 0 0 12px rgba(255,107,53,0); }
+}
+
+/* Shimmer for loading skeletons */
+@keyframes shimmer {
+  from { background-position: -400px 0; }
+  to   { background-position: 400px 0; }
+}
+
+/* Slide in from right for toast notifications */
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(60px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Scale pop for success states */
+@keyframes scalePop {
+  0%   { transform: scale(0.8); opacity: 0; }
+  70%  { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+```
+
+### Component Design Rules
+- **Cards**: Dark background (`--color-bg-secondary`), subtle border (`--color-border`), `border-radius: var(--radius-lg)`, soft shadow `0 4px 24px rgba(0,0,0,0.3)`
+- **Buttons (Primary)**: Brand orange background, white text, `font-family: var(--font-display)`, `font-weight: 700`, hover scale `transform: scale(1.02)`, transition `all 0.2s ease`
+- **Buttons (Secondary)**: Transparent with orange border, orange text
+- **Buttons (Disabled)**: `opacity: 0.4`, `cursor: not-allowed`, no hover effects
+- **Inputs**: Dark background, subtle border, orange focus ring `box-shadow: 0 0 0 3px var(--color-border-focus)`, smooth 0.15s transition
+- **Status Badges**: Pill shape, color-coded (blue=pending, green=approved, red=rejected), uppercase 11px font-weight 600
+
+---
+
+## DATABASE SCHEMA
+
+### Table: `users`
+```sql
+id            SERIAL PRIMARY KEY
+email         VARCHAR(255) UNIQUE NOT NULL
+password_hash VARCHAR(255) NOT NULL
+name          VARCHAR(255) NOT NULL
+role          ENUM('user', 'admin') DEFAULT 'user'
+created_at    TIMESTAMP DEFAULT NOW()
+```
+
+### Table: `partner_applications`
+```sql
+id            SERIAL PRIMARY KEY
+user_id       INTEGER REFERENCES users(id) ON DELETE CASCADE
+partner_type  ENUM('Affiliate', 'Influencer', 'Gym', 'Corporate', 'Partner Associate') NOT NULL
+business_name VARCHAR(255) NOT NULL
+phone         VARCHAR(50)
+website       VARCHAR(500)
+audience_size INTEGER
+description   TEXT (max 500 chars)
+status        ENUM('pending', 'approved', 'rejected') DEFAULT 'pending'
+rejection_reason TEXT
+applied_at    TIMESTAMP DEFAULT NOW()
+reviewed_at   TIMESTAMP
+reviewed_by   INTEGER REFERENCES users(id)
+```
+
+### Table: `discount_codes`
+```sql
+id            SERIAL PRIMARY KEY
+application_id INTEGER REFERENCES partner_applications(id) ON DELETE CASCADE
+user_id       INTEGER REFERENCES users(id) ON DELETE CASCADE
+code          VARCHAR(50) UNIQUE NOT NULL
+discount_type ENUM('percentage', 'fixed') NOT NULL
+discount_value DECIMAL(10,2) NOT NULL
+times_used    INTEGER DEFAULT 0
+total_discount_given DECIMAL(10,2) DEFAULT 0
+is_active     BOOLEAN DEFAULT TRUE
+expires_at    TIMESTAMP
+created_at    TIMESTAMP DEFAULT NOW()
+```
+
+### Seed Data (Required)
+Create a `seed.js` file that inserts:
+1. **Admin account**: `email: admin@haett.com`, `password: admin123`, `role: admin`
+2. **Test user account**: `email: user@haett.com`, `password: user123`, `role: user`
+3. One **pending application** for the test user
+4. One **approved application** (create a second test user) with 2–3 sample discount codes assigned
+
+---
+
+## BACKEND API SPECIFICATION
+
+All endpoints should be prefixed with `/api`. All protected routes require a valid JWT in the `Authorization: Bearer <token>` header.
+
+### Auth Endpoints
+
+#### `POST /api/auth/login`
+**Request body:**
+```json
+{ "email": "string", "password": "string" }
+```
+**Response 200:**
+```json
+{
+  "token": "jwt_string",
+  "user": {
+    "id": 1,
+    "name": "Jane Doe",
+    "email": "jane@example.com",
+    "role": "user"
+  }
+}
+```
+**Response 401:** `{ "error": "Invalid credentials" }`
+
+#### `POST /api/auth/register`
+**Request body:**
+```json
+{ "name": "string", "email": "string", "password": "string" }
+```
+**Response 201:** Same shape as login response  
+**Response 409:** `{ "error": "Email already registered" }`
+
+#### `GET /api/auth/me` *(protected)*
+Returns the logged-in user's object plus their current application status.
+**Response 200:**
+```json
+{
+  "id": 1,
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "role": "user",
+  "application": {
+    "id": 5,
+    "status": "pending",
+    "partner_type": "Influencer",
+    "business_name": "Jane's Kitchen",
+    "applied_at": "2024-01-15T10:00:00Z",
+    "rejection_reason": null
+  }
+}
+```
+If no application exists, `"application": null`.
+
+---
+
+### Partner Application Endpoints
+
+#### `POST /api/applications` *(protected, role: user)*
+Submit a new application. Only allowed if the user has no existing application OR their last application was rejected.
+
+**Request body:**
+```json
+{
+  "partner_type": "Influencer",
+  "business_name": "Jane's Kitchen",
+  "phone": "+91 9876543210",
+  "website": "https://instagram.com/janeskitchen",
+  "audience_size": 50000,
+  "description": "I create healthy meal content for my 50k Instagram followers."
+}
+```
+**Validation:**
+- `partner_type` required, must be one of: `Affiliate`, `Influencer`, `Gym`, `Corporate`, `Partner Associate`
+- `business_name` required, non-empty string
+- `description` max 500 characters
+- `audience_size` optional, must be a positive integer if provided
+
+**Response 201:**
+```json
+{
+  "id": 7,
+  "status": "pending",
+  "applied_at": "2024-01-15T10:00:00Z"
+}
+```
+**Response 400:** `{ "error": "Validation error message" }`  
+**Response 409:** `{ "error": "You already have a pending or approved application" }`
+
+---
+
+### Admin Endpoints *(protected, role: admin)*
+
+#### `GET /api/admin/applications`
+Returns all applications with applicant details.
+
+**Query params:** `?status=pending|approved|rejected|all` (default: `all`)
+
+**Response 200:**
+```json
+{
+  "counts": {
+    "pending": 3,
+    "approved": 12,
+    "rejected": 2,
+    "all": 17
+  },
+  "applications": [
+    {
+      "id": 7,
+      "status": "pending",
+      "partner_type": "Influencer",
+      "business_name": "Jane's Kitchen",
+      "website": "https://instagram.com/janeskitchen",
+      "audience_size": 50000,
+      "description": "I create healthy meal content...",
+      "applied_at": "2024-01-15T10:00:00Z",
+      "applicant": {
+        "id": 3,
+        "name": "Jane Doe",
+        "email": "jane@example.com"
+      }
+    }
+  ]
+}
+```
+
+#### `POST /api/admin/applications/:id/approve` *(admin only)*
+Approve a pending application. Must automatically create and assign a discount code to the partner.
+
+**Auto-generate discount code logic:**
+- Code format: `HAETT-[UPPERCASE_PARTNER_TYPE_ABBREV]-[RANDOM_6_CHARS]` (e.g. `HAETT-INF-A3B7K2`)
+- Default: 20% off
+- Assign to the application and the user
+
+**Response 200:**
+```json
+{
+  "message": "Application approved",
+  "application_id": 7,
+  "discount_code": {
+    "id": 15,
+    "code": "HAETT-INF-A3B7K2",
+    "discount_type": "percentage",
+    "discount_value": 20,
+    "is_active": true
+  }
+}
+```
+
+#### `POST /api/admin/applications/:id/reject` *(admin only)*
+Reject a pending application.
+
+**Request body:**
+```json
+{ "reason": "Your audience size does not meet our minimum requirements." }
+```
+**Validation:** `reason` is required and must be non-empty.
+
+**Response 200:**
+```json
+{
+  "message": "Application rejected",
+  "application_id": 7
+}
+```
+
+---
+
+### Partner Dashboard Endpoints *(protected, role: user — must be approved)*
+
+#### `GET /api/partner/dashboard`
+Returns the approved partner's complete dashboard data.
+
+**Response 200:**
+```json
+{
+  "partner": {
+    "partner_type": "Influencer",
+    "business_name": "Jane's Kitchen",
+    "approved_at": "2024-01-20T14:00:00Z"
+  },
+  "summary": {
+    "total_codes": 2,
+    "total_uses": 145,
+    "total_discount_given": 29000.00
+  },
+  "codes": [
+    {
+      "id": 15,
+      "code": "HAETT-INF-A3B7K2",
+      "is_active": true,
+      "discount_type": "percentage",
+      "discount_value": 20,
+      "times_used": 145,
+      "expires_at": null
+    }
+  ]
+}
+```
+
+---
+
+### Admin Code Management *(protected, role: admin)*
+
+#### `PATCH /api/admin/codes/:id/toggle`
+Toggle a discount code's active/inactive status.
+
+**Response 200:**
+```json
+{
+  "id": 15,
+  "code": "HAETT-INF-A3B7K2",
+  "is_active": false
+}
+```
+
+---
+
+## FRONTEND — SIX VIEWS (Single Page at `/partner`)
+
+The entire page is one React component (or page file) that conditionally renders one of six views. Fetch the user's state on mount via `GET /api/auth/me`. Show a full-page loading skeleton while fetching.
+
+---
+
+### VIEW 1 — Visitor Landing (Not Logged In)
+
+**Trigger:** No auth token present / API returns 401
+
+**Layout:** Full-viewport hero section with:
+- Haett logo / wordmark top-left
+- Nav with a "Login" button top-right (styled as outlined pill button)
+- Large hero headline: **"Grow Together. Earn Together."**
+- Subheadline explaining the affiliate programme in 2–3 sentences
+- Three benefit cards with icons showing what partners get:
+  - Unique discount codes
+  - Real-time usage tracking
+  - Monthly partner rewards
+- A large, prominent **"Become a Partner →"** CTA button (brand orange, animated pulse glow)
+- Clicking the CTA opens a login modal/redirect to `/login?redirect=/partner`
+- After successful login, user is returned to `/partner`
+
+**Animation:** Hero text fades up staggered (150ms delay between each element). Cards slide in from bottom on mount.
+
+---
+
+### VIEW 2 — Application Form (Logged-In User, No Application)
+
+**Trigger:** Auth token valid, `user.application === null`
+
+**Layout:** Centered card, max-width 640px:
+- Section header: "Apply to Become a Haett Partner"
+- Subtext: brief description
+- **Form fields (in order):**
+  1. **Partner Type** (required) — styled `<select>` dropdown with options: `Affiliate`, `Influencer`, `Gym`, `Corporate`, `Partner Associate`
+  2. **Business / Brand Name** (required) — text input, placeholder "e.g. Jane's Fitness Studio"
+  3. **Contact Phone** (optional) — tel input
+  4. **Website or Social Link** (optional) — URL input, placeholder "https://instagram.com/yourhandle"
+  5. **Estimated Audience Size** (optional) — number input
+  6. **About You** (optional) — textarea, max 500 chars, live character counter (`XXX / 500` shown below textarea, turns red when over 450)
+- **Submit button**: Disabled (greyed + `cursor: not-allowed`) until both required fields are non-empty. When enabled, shows "Submit Application →" in brand orange.
+- **On submit:** Disable form and show a loading spinner inside the button. On success (201), animate transition to VIEW 3. On error (4xx/5xx), show inline error banner below the form.
+- **Transition animation:** Form fades out, status card fades in (300ms crossfade).
+
+---
+
+### VIEW 3 — Pending Status Card (Application Under Review)
+
+**Trigger:** Auth valid, `user.application.status === "pending"`
+
+**Layout:** Centered card, max-width 520px:
+- Animated hourglass or clock icon (CSS spin/pulse animation) in brand orange
+- Heading: "Application Under Review"
+- Body text: "We've received your application and our team is reviewing it. You'll hear back within **3–5 business days**."
+- **Info row:** "Applied on: [formatted date]" — e.g. `January 15, 2024`
+- Subtle pulsing gradient border on the card edge to indicate activity
+- No action buttons — passive informational state
+
+**Animation:** Icon bounces in with `scalePop`. Card fades up on mount.
+
+---
+
+### VIEW 4 — Rejection View
+
+**Trigger:** Auth valid, `user.application.status === "rejected"`
+
+**Layout:** Centered card, max-width 560px:
+- Red-tinted icon (X circle) at top
+- Heading: "Application Not Approved"
+- **Rejection reason box:** Dark inset box showing `application.rejection_reason` in italic text, labelled "Admin's note:"
+- Body: "You're welcome to update your application and reapply."
+- **"Reapply →" button**: Brand orange. Clicking this:
+  - Resets the application form fields (clears all values)
+  - Transitions back to VIEW 2 (the application form)
+  - Does NOT pre-fill with old data (fresh slate)
+- On form resubmit, `POST /api/applications` is called again
+
+**Animation:** Red icon slides in from top. Card fades up.
+
+---
+
+### VIEW 5 — Partner Dashboard (Approved Partner)
+
+**Trigger:** Auth valid, `user.application.status === "approved"`
+
+**Layout:** Full-width dashboard layout:
+
+**Header Section:**
+- Welcome back message: "Welcome back, [name] 👋"
+- Partner type badge (e.g. "Influencer") + approved date
+
+**Summary Stats Row (3 cards side-by-side):**
+1. **Total Codes** — large number + "codes assigned" label, icon: tag
+2. **Total Uses** — large number + "times used" label, icon: bar chart
+3. **Total Discount Given** — formatted as "₹XX,XXX" + "given to customers" label, icon: gift
+
+Each stat card has a subtle animated counter that counts up from 0 to the value on mount (400ms ease-out).
+
+**Discount Codes Section:**
+
+Heading: "Your Discount Codes"
+
+If `codes.length === 0`:
+- Empty state: icon (ticket), heading "No codes yet", subtext "Codes will appear here once assigned by the admin team."
+
+If codes exist, render a list/table of code cards. Each code card shows:
+- **Code string** in monospace font (e.g. `HAETT-INF-A3B7K2`) with a **📋 Copy** button. On click, copy to clipboard and show a mini "Copied!" tooltip (fades out after 1.5s)
+- **Status badge**: Green "Active" pill or Red "Inactive" pill
+- **Discount value**: e.g. "20% off" or "₹500 off" (based on `discount_type`)
+- **Times used**: e.g. "145 uses"
+- **Expiry**: "Expires: Dec 31, 2024" or "No expiry" if null
+
+**Animation:** Stats count up. Code cards stagger in with 80ms delay each.
+
+---
+
+### VIEW 6 — Admin Review Panel
+
+**Trigger:** Auth valid, `user.role === "admin"`
+
+**Layout:** Full-width admin panel:
+
+**Page Header:** "Partner Applications" + total count badge
+
+**Filter Tabs Row:**
+Four tab buttons at the top: `Pending (N)` | `Approved (N)` | `Rejected (N)` | `All (N)`
+- Active tab has brand orange underline indicator
+- Clicking a tab filters the list (client-side) and updates the URL query param `?status=pending` etc.
+- Counts are fetched from `GET /api/admin/applications` (the `counts` field)
+
+**Application Cards:**
+
+Each application renders as a card showing:
+- **Applicant name** (bold) + **email** (muted)
+- **Partner type** badge + **Business name**
+- **Social/Website link** (clickable, opens new tab)
+- **Audience size** (if present)
+- **Description** (truncated to 3 lines with "Show more" expand)
+- **Applied date**
+
+**For PENDING applications — Action Buttons:**
+- **"Approve ✓"** button (green): On click, immediately calls `POST /api/admin/applications/:id/approve`. Show loading state on button. On success, move card to Approved view + show success toast. Update counts.
+- **"Reject ✗"** button (red): On click, **inline rejection flow** opens:
+  - A textarea appears below the buttons with placeholder "Enter rejection reason..."
+  - A **"Confirm Reject"** button appears, **disabled** until the textarea has at least 1 character
+  - A **"Cancel"** button to dismiss the flow
+  - On confirm, calls `POST /api/admin/applications/:id/reject` with `{ reason: "..." }`. On success, move card + show toast.
+
+**For APPROVED applications — Code Management:**
+- Show all assigned discount codes for this application
+- Each code has an **"Activate / Deactivate"** toggle button (calls `PATCH /api/admin/codes/:id/toggle`)
+- Show current status (Active / Inactive) with colour badge
+
+**Toast Notifications:**
+After every admin action (approve, reject, toggle), show a toast in the top-right corner:
+- ✅ Green toast for successes: "Application approved. Code HAETT-INF-A3B7K2 created."
+- ❌ Red toast for errors: "Something went wrong. Please try again."
+- Toast slides in from the right, stays 3 seconds, fades out
+- Multiple toasts stack vertically
+
+---
+
+## LOADING & ERROR STATES
+
+**Rule: No blank screens, ever.**
+
+- **Initial page load**: Full-page skeleton loader that mimics the layout of whichever view will appear (use shimmer animation)
+- **API calls in progress**: Show spinner inside buttons (replace text, not overlay). Disable buttons during pending requests to prevent double-submit.
+- **API errors (network/5xx)**: Show an inline error banner: `"Something went wrong. Please try again."` with a retry button where applicable.
+- **404 / unexpected states**: Show a graceful fallback card: `"Something went wrong loading your data."` with a "Reload page" link.
+- **Empty admin list**: Show an empty state illustration/icon with "No [status] applications found."
+
+---
+
+## README FILE
+
+The repository must include a `README.md` at the root with:
+
+```markdown
+# Haett — Affiliate Partner Platform
+
+## Overview
+Brief 2-line description of what the app does.
+
+## Prerequisites
+- Node.js v18+
+- npm v9+ or yarn
+- PostgreSQL 14+ (or note if using SQLite)
+
+## Environment Setup
+
+### Backend
+cp backend/.env.example backend/.env
+# Edit backend/.env and fill in:
+# DATABASE_URL=postgresql://user:password@localhost:5432/haett
+# JWT_SECRET=your_random_secret_key_here
+# PORT=4000
+
+### Frontend
+cp frontend/.env.example frontend/.env
+# Edit frontend/.env and fill in:
+# VITE_API_BASE_URL=http://localhost:4000/api
+
+## Installation
+
+### Install backend dependencies
+cd backend && npm install
+
+### Install frontend dependencies
+cd frontend && npm install
+
+## Database Setup
+# Run migrations
+cd backend && npx prisma migrate dev --name init
+
+# Seed the database
+cd backend && node prisma/seed.js
+
+## Running the App
+
+### Start the backend (Terminal 1)
+cd backend && npm run dev
+# Server runs at http://localhost:4000
+
+### Start the frontend (Terminal 2)
+cd frontend && npm run dev
+# App runs at http://localhost:5173
+
+## Test Credentials
+
+| Role  | Email              | Password  |
+|-------|--------------------|-----------|
+| Admin | admin@haett.com    | admin123  |
+| User  | user@haett.com     | user123   |
+
+## Testing the Six Views
+1. Open http://localhost:5173/partner without logging in → Visitor Landing
+2. Log in as user@haett.com → Application Form
+3. Submit an application → Pending View
+4. Log in as admin@haett.com → Admin Panel
+5. Reject the application with a reason → Check user view for Rejection
+6. Reapply as user, then approve as admin → Partner Dashboard
+
+## Project Structure
+[Describe the folder layout]
+
+## Notes / Known Limitations
+[Document anything unfinished or edge cases]
+```
+
+---
+
+## EVALUATION CRITERIA (Build Priority Order)
+
+1. **[50% weight] All six views render correctly** — correct content per state, no blank screens, loading/error states always handled.
+2. **[30% weight] Core flow is end-to-end functional** — approve/reject work, rejection reason required, admin can toggle codes, rejected partner can reapply cleanly.
+3. **[20% weight] Code quality + README** — readable structure, proper separation of concerns, README lets a new dev run from scratch in < 5 minutes.
+
+> **Priority note**: A working approve/reject flow with clean API integration scores higher than all six states with broken API calls. Document anything incomplete clearly in the README.
+
+---
+
+## SUBMISSION CHECKLIST
+
+- [ ] GitHub repository with separate `frontend/` and `backend/` directories
+- [ ] `.env.example` files in both directories
+- [ ] Database migration files (Prisma schema or SQL)
+- [ ] Seed file creating admin + test user + sample data
+- [ ] README with exact commands (install, migrate, seed, start both services) + test credentials
+- [ ] All six views implemented and functional
+- [ ] No page reloads between view transitions
+- [ ] Toast notifications after admin actions
+- [ ] Inline reject reason flow (confirm button disabled until reason typed)
+- [ ] Application submit button disabled until required fields filled
+- [ ] Copy-to-clipboard on discount codes
+- [ ] Screenshots or screen recording showing all six states
+
+---
+
+*End of specification. Build every detail listed above. Do not omit any feature, state, validation rule, or design requirement.*
