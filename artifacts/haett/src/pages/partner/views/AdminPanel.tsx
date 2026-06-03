@@ -21,11 +21,11 @@ import {
   Users,
   Tag,
   CheckCircle2,
-  Clock,
-  XCircle,
   TrendingUp,
   ChevronDown,
   ChevronUp,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
 import NavBar from "@/components/NavBar";
@@ -569,16 +569,33 @@ const NAV_ITEMS: { value: AdminSection; label: string; icon: React.ElementType }
 ];
 
 export default function AdminPanel({ me }: { me: MeResponse }) {
-  const [section, setSection] = useState<AdminSection>("overview");
+  const [section, setSection] = useState<AdminSection>("applications");
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useListAdminApplications({ status: "all" });
+  const { data, isLoading, isError, refetch, isFetching } = useListAdminApplications(
+    { status: "all" },
+    { query: { queryKey: getListAdminApplicationsQueryKey({ status: "all" }), refetchInterval: 30000, refetchOnWindowFocus: true } }
+  );
 
   const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: getListAdminApplicationsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListAdminApplicationsQueryKey({ status: "all" }) });
   };
 
   const pendingCount = data?.counts.pending ?? 0;
+
+  const sectionTitles: Record<AdminSection, string> = {
+    overview: "Dashboard Overview",
+    applications: "Application Management",
+    partners: "Approved Partners",
+    codes: "Discount Codes",
+  };
+
+  const sectionDescriptions: Record<AdminSection, string> = {
+    overview: "Platform stats and recent activity at a glance.",
+    applications: "Review, approve, and reject partner applications.",
+    partners: "All approved partners and their discount codes.",
+    codes: "All discount codes across every partner — toggle active/inactive.",
+  };
 
   return (
     <div className="min-h-screen bg-[var(--color-bg-primary)]">
@@ -603,7 +620,7 @@ export default function AdminPanel({ me }: { me: MeResponse }) {
                 <Icon className="w-4 h-4" />
                 {item.label}
                 {item.value === "applications" && pendingCount > 0 && (
-                  <span className="ml-0.5 bg-amber-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                  <span className="ml-0.5 bg-amber-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
                     {pendingCount > 9 ? "9+" : pendingCount}
                   </span>
                 )}
@@ -613,45 +630,85 @@ export default function AdminPanel({ me }: { me: MeResponse }) {
               </button>
             );
           })}
+
+          {/* Refresh button */}
+          <button
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="ml-auto flex items-center gap-1.5 text-xs text-[var(--color-text-tertiary)] hover:text-white transition-colors px-3 py-2 rounded-lg hover:bg-white/5 disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
         </div>
       </div>
 
-      {/* ── Page title bar ────────────────────────────────────── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-4">
-        <div className="flex items-center gap-3 mb-1">
-          {(() => {
-            const item = NAV_ITEMS.find(n => n.value === section)!;
-            const Icon = item.icon;
-            const icons: Record<AdminSection, React.ElementType> = { overview: TrendingUp, applications: CheckCircle2, partners: Users, codes: Tag };
-            const Ic = icons[section];
-            return <Ic className="w-5 h-5 text-[var(--color-brand-primary)]" />;
-          })()}
-          <h1 className="font-display text-xl font-bold text-white capitalize">
-            {section === "overview" ? "Dashboard Overview" : section === "applications" ? "Application Management" : section === "partners" ? "Approved Partners" : "Discount Codes"}
-          </h1>
+      {/* ── Pending alert banner ───────────────────────────────── */}
+      {pendingCount > 0 && section !== "applications" && (
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-5">
+          <button
+            onClick={() => setSection("applications")}
+            className="w-full flex items-center gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl px-5 py-3.5 hover:bg-amber-500/15 transition-colors text-left"
+          >
+            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="text-sm text-amber-300 font-medium">
+              {pendingCount} application{pendingCount > 1 ? "s" : ""} waiting for review
+            </span>
+            <span className="ml-auto text-xs text-amber-500 font-medium">Review now →</span>
+          </button>
         </div>
-        <p className="text-sm text-[var(--color-text-secondary)]">
-          {section === "overview" && "Platform stats and recent activity at a glance."}
-          {section === "applications" && "Review, approve, and reject partner applications."}
-          {section === "partners" && "All approved partners and their discount codes."}
-          {section === "codes" && "All discount codes across every partner — toggle active/inactive."}
-        </p>
+      )}
+
+      {/* ── Page title bar ────────────────────────────────────── */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-4">
+        <div className="flex items-center gap-3 mb-1">
+          {section === "overview" && <TrendingUp className="w-5 h-5 text-[var(--color-brand-primary)]" />}
+          {section === "applications" && <CheckCircle2 className="w-5 h-5 text-[var(--color-brand-primary)]" />}
+          {section === "partners" && <Users className="w-5 h-5 text-[var(--color-brand-primary)]" />}
+          {section === "codes" && <Tag className="w-5 h-5 text-[var(--color-brand-primary)]" />}
+          <h1 className="font-display text-xl font-bold text-white">{sectionTitles[section]}</h1>
+        </div>
+        <p className="text-sm text-[var(--color-text-secondary)]">{sectionDescriptions[section]}</p>
       </div>
 
       {/* ── Content ───────────────────────────────────────────── */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
-        {isLoading && !data ? (
-          <div className="space-y-4 pt-4">
+        {/* Loading skeleton */}
+        {isLoading && !data && (
+          <div className="space-y-4 pt-2">
             {[1, 2, 3].map(i => (
               <div key={i} className="h-40 rounded-2xl shimmer-skeleton w-full" />
             ))}
           </div>
-        ) : (
+        )}
+
+        {/* Error state */}
+        {isError && !data && (
+          <div className="flex flex-col items-center py-20 text-center">
+            <div className="w-14 h-14 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
+              <AlertCircle className="w-7 h-7 text-red-400" />
+            </div>
+            <p className="font-display text-lg font-bold text-white mb-2">Failed to load data</p>
+            <p className="text-sm text-[var(--color-text-secondary)] mb-6">
+              Could not connect to the server. Please check your connection and try again.
+            </p>
+            <button
+              onClick={() => refetch()}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--color-brand-primary)] hover:bg-[var(--color-brand-accent)] text-white font-bold text-sm transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Try Again
+            </button>
+          </div>
+        )}
+
+        {/* Dashboards */}
+        {!isLoading && data && (
           <>
-            {section === "overview" && data && <OverviewDashboard data={data} />}
-            {section === "applications" && data && <ApplicationsDashboard data={data} onRefresh={refresh} />}
-            {section === "partners" && data && <PartnersDashboard data={data} onRefresh={refresh} />}
-            {section === "codes" && data && <CodesDashboard data={data} onRefresh={refresh} />}
+            {section === "overview" && <OverviewDashboard data={data} />}
+            {section === "applications" && <ApplicationsDashboard data={data} onRefresh={refresh} />}
+            {section === "partners" && <PartnersDashboard data={data} onRefresh={refresh} />}
+            {section === "codes" && <CodesDashboard data={data} onRefresh={refresh} />}
           </>
         )}
       </main>
